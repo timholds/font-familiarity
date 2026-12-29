@@ -101,7 +101,7 @@ class TextAugmentation:
                  font_size_range=(18, 60),
                  weight_primary_modes=[400, 700],
                  weight_primary_prob=0.3,
-                 letter_spacing_range=(-0.1, 0.6),
+                 letter_spacing_range=(-0.05, 0.15),  # em
                  line_height_range=(.8, 1.2),
                  color_probability=0.3):
         
