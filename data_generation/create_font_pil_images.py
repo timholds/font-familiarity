@@ -85,7 +85,7 @@ class FontConfig:
     image_height: int = 512
     font_size: int = 24
     font_weight: int = 400      
-    letter_spacing: float = 0
+    letter_spacing: float = 0  # In em, added after every character like CSS letter-spacing
     line_height: float = 1.5   
     font_style: str = "normal"  
     text_color: str = "#000000"  
@@ -232,13 +232,14 @@ class FontManager:
             raise ValueError("FontMatcher is required to initialize FontManager")
    
     
-    def load_font(self, font_name, font_size):
+    def load_font(self, font_name, font_size, font_weight=400):
         """
-        Load a font with the specified name and size.
+        Load a font with the specified name, size and weight.
         
         Args:
             font_name: Font name as it appears in the font list file
             font_size: Size of the font to load
+            font_weight: Requested weight; the closest one the family has is used
             
         Returns:
             PIL ImageFont object
@@ -247,9 +248,9 @@ class FontManager:
             ValueError: If the font is not found or cannot be loaded
         """
         try:
-            return self.font_matcher.load_font(font_name, font_size)
+            return self.font_matcher.load_font(font_name, font_size, font_weight)
         except Exception as e:
-            logger.error(f"Failed to load font '{font_name}' at size {font_size}: {e}")
+            logger.error(f"Failed to load font '{font_name}' at size {font_size}, weight {font_weight}: {e}")
             raise ValueError(f"Failed to load font '{font_name}': {e}")
         # cache_key = f"{font_name}_{font_size}"
 
@@ -436,42 +437,50 @@ class TextRenderer:
         
         return image
     
-    def _get_char_bounding_boxes(self, text, draw, font, start_pos, letter_spacing):
-        """Get the bounding boxes for each character in the text."""
-        boxes = []
-        x, y = start_pos
+    def _get_char_positions(self, text, font, spacing_px):
+        """
+        Get the x offset of each character when the text is drawn one character at a time.
         
-        for char in text:
-            if char.isspace():
-                # For space, we need to estimate its width
-                space_width = font.getlength(" ")
-                x += space_width + letter_spacing
-                continue
-            
-            # Get character dimensions
-            try:
-                bbox = font.getbbox(char)
-                char_width = bbox[2] - bbox[0]
-                char_height = bbox[3] - bbox[1]
-                
-                # Create the bounding box (x1, y1, x2, y2)
-                box = (x, y + bbox[1], x + char_width, y + bbox[3])
-            except AttributeError:
-                # Fallback for older PIL versions
-                char_width = font.getlength(char)
-                ascent, descent = font.getmetrics()
-                char_height = ascent + descent
-                
-                # Create the bounding box (x1, y1, x2, y2)
-                box = (x, y, x + char_width, y + char_height)
-            
-            boxes.append((char, box))
-            
-            # Move to the next character position
-            x += char_width + letter_spacing
-        
-        return boxes
+        Kerning is kept, and spacing is added on top of it. Optional ligatures are turned
+        off, because a ligature glyph cannot be spaced. Browsers do both for CSS letter-spacing.
+        """
+        # Pillow only accepts font features with the Raqm layout engine. The basic
+        # engine never forms ligatures, so there is nothing to turn off there.
+        features = ["-liga", "-clig"] if font.layout_engine == ImageFont.Layout.RAQM else None
+        positions = []
+        x = 0.0
+        for i, char in enumerate(text):
+            positions.append(x)
+            following = text[i + 1:i + 2]
+            advance = (font.getlength(char + following, features=features)
+                       - font.getlength(following, features=features))
+            x += advance + spacing_px
+        return positions
     
+    def _get_text_width(self, text, font, spacing_px):
+        """Get the width of a line of text, without spacing after the last character."""
+        if spacing_px == 0 or not text:
+            return font.getbbox(text)[2]
+        return self._get_char_positions(text, font, spacing_px)[-1] + font.getbbox(text[-1])[2]
+    
+    def _draw_line(self, draw, start_pos, text, font, fill, spacing_px):
+        """Draw one line of text and return a (character, box) pair for each visible character."""
+        x, y = start_pos
+        positions = self._get_char_positions(text, font, spacing_px)
+        
+        if spacing_px == 0:
+            # Draw the line in one call so that ligatures and connected scripts stay intact
+            draw.text((x, y), text, font=font, fill=fill)
+        else:
+            for char, offset in zip(text, positions):
+                draw.text((x + offset, y), char, font=font, fill=fill)
+        
+        boxes = []
+        for char, offset in zip(text, positions):
+            if not char.isspace():
+                left, top, right, bottom = font.getbbox(char)
+                boxes.append((char, (x + offset + left, y + top, x + offset + right, y + bottom)))
+        return boxes
 
     def render_text_image(self, text, config):
         """Render text as an image with the specified configuration."""
@@ -483,19 +492,15 @@ class TextRenderer:
         font = self.font_manager.load_font(
             config.name, 
             config.font_size, 
+            config.font_weight,
         )
+        fill = self._hex_to_rgb(config.text_color)
+        spacing_px = config.letter_spacing * config.font_size
         
         # Get text metrics
-        try:
-            # For newer PIL versions
-            text_width = font.getbbox(text)[2]
-            ascent, descent = font.getmetrics()
-            text_height = ascent + descent
-        except AttributeError:
-            # Fallback for older PIL versions
-            text_width = font.getlength(text)
-            ascent, descent = font.getmetrics()
-            text_height = ascent + descent
+        text_width = self._get_text_width(text, font, spacing_px)
+        ascent, descent = font.getmetrics()
+        text_height = ascent + descent
         
         # Calculate text position (centered horizontally, adjusted vertically with padding)
         start_x = (config.image_width - text_width) // 2
@@ -511,10 +516,7 @@ class TextRenderer:
             current_width = 0
             
             for word in words:
-                try:
-                    word_width = font.getbbox(word + " ")[2]
-                except AttributeError:
-                    word_width = font.getlength(word + " ")
+                word_width = self._get_text_width(word + " ", font, spacing_px) + spacing_px
                     
                 if current_width + word_width <= config.image_width * 0.9:
                     current_line.append(word)
@@ -523,52 +525,22 @@ class TextRenderer:
                     if current_line:  # Only append if there are words
                         lines.append(" ".join(current_line))
                     current_line = [word]
-                    try:
-                        current_width = font.getbbox(word)[2]
-                    except AttributeError:
-                        current_width = font.getlength(word)
+                    current_width = self._get_text_width(word, font, spacing_px)
                     
             if current_line:  # Add the last line if it exists
                 lines.append(" ".join(current_line))
                 
             # Render each line
             y = start_y
-            all_char_boxes = []
+            char_boxes = []
             
             for line in lines:
-                try:
-                    line_width = font.getbbox(line)[2]
-                except AttributeError:
-                    line_width = font.getlength(line)
-                    
-                line_x = (config.image_width - line_width) // 2
-                
-                draw.text((line_x, y), line, font=font, fill=self._hex_to_rgb(config.text_color))
-                
-                line_char_boxes = self._get_char_bounding_boxes(
-                    line, 
-                    draw, 
-                    font, 
-                    (line_x, y), 
-                    config.letter_spacing
-                )
-                all_char_boxes.extend(line_char_boxes)
-                
+                line_x = (config.image_width - self._get_text_width(line, font, spacing_px)) // 2
+                char_boxes.extend(self._draw_line(draw, (line_x, y), line, font, fill, spacing_px))
                 y += text_height * config.line_height
-                
-            char_boxes = all_char_boxes
         else:
             # Draw single line text
-            draw.text((start_x, start_y), text, font=font, fill=self._hex_to_rgb(config.text_color))
-            
-            # Get character bounding boxes
-            char_boxes = self._get_char_bounding_boxes(
-                text, 
-                draw, 
-                font, 
-                (start_x, start_y), 
-                config.letter_spacing
-            )
+            char_boxes = self._draw_line(draw, (start_x, start_y), text, font, fill, spacing_px)
         
         # Apply augmentations
         image = self._apply_augmentations(image, config)
@@ -751,6 +723,9 @@ class FontDatasetGenerator:
             f.write(f"Samples per font: {self.num_samples_per_font}\n")
             f.write(f"Image size: {self.image_size[0]}x{self.image_size[1]}\n")
             f.write(f"Text source: {self.text_file}\n")
+            f.write(f"Font weights: {self.augmenter.valid_weights}, "
+                    f"or {self.augmenter.weight_primary_modes} with probability {self.augmenter.weight_primary_prob}\n")
+            f.write(f"Letter spacing range (em): {self.augmenter.letter_spacing_range}\n")
             f.write(f"Color variation probability: {self.color_probability}\n")
             f.write(f"Perspective transformation probability: {self.transform_probability}\n")
             if self.backgrounds_dir:
