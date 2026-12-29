@@ -63,6 +63,7 @@ def parse_args():
     parser.add_argument("--text_file", default="data_generation/lorem_ipsum_zipf.txt", help="Text file for font images")
     parser.add_argument("--backgrounds_dir", default="backgrounds", help="Backgrounds directory")
     parser.add_argument("--font_file", default="data_generation/fonts_test.txt", help="Font file")
+    parser.add_argument("--fonts_dir", default="fonts", help="Directory with the font files")
     parser.add_argument("--image_resolution", default=384, type=int, help="Image resolution")
     parser.add_argument("--samples_per_class", default=10, type=int, help="Samples per class")
     parser.add_argument("--test_size", default=0.1, type=float, help="Test size ratio")
@@ -102,7 +103,7 @@ def main():
     if not args.skip_font_images:
         cmd1 = f"python data_generation/create_font_pil_images.py --text_file {args.text_file} \
             --backgrounds_dir {args.backgrounds_dir} --background_probability {args.background_probability} \
-            --font_file {args.font_file} --image_resolution {args.image_resolution} \
+            --font_file {args.font_file} --fonts_dir {args.fonts_dir} --image_resolution {args.image_resolution} \
             --output_dir {args.font_images_dir} --samples_per_class {args.samples_per_class} \
             --color_probability {args.color_probability}"
         run_command(cmd1, "Creating font PIL images")

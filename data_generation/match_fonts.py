@@ -2,9 +2,11 @@ import os
 import re
 import glob
 import logging
+import string
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
+from fontTools.ttLib import TTFont
 from PIL import ImageFont
 
 # Configure logging
@@ -22,6 +24,9 @@ FILENAME_WEIGHTS = {
     'regular': 400, 'medium': 500, 'semibold': 600, 'demibold': 600, 'bold': 700,
     'extrabold': 800, 'ultrabold': 800, 'black': 900, 'heavy': 900,
 }
+
+# A font file that cannot draw all of these is never used
+REQUIRED_CHARACTERS = string.ascii_letters + string.digits
 
 
 @dataclass(frozen=True)
@@ -69,6 +74,20 @@ def read_weight_axis(path) -> Optional[Tuple[float, float]]:
     return None
 
 
+def missing_characters(path, characters=REQUIRED_CHARACTERS) -> str:
+    """
+    Return the characters a font file cannot draw: not in its character map, or mapped
+    to an empty glyph. Pillow draws the first kind as an empty box without any error.
+    """
+    with TTFont(path, lazy=True) as font_file:
+        mapped = font_file.getBestCmap() or {}
+    font = ImageFont.truetype(path, 64)
+    return ''.join(
+        char for char in characters
+        if ord(char) not in mapped or font.getmask(char).getbbox() is None
+    )
+
+
 def select_variant(variants: List[FontVariant], weight: int) -> Tuple[FontVariant, float]:
     """
     Pick the file and the real weight to render for a requested weight.
@@ -111,7 +130,8 @@ class FontMatcher:
         self.font_list_file = font_list_file
         self.fonts_dir = Path(fonts_dir)
         self.font_mappings = {}  # Maps font names to the font file used at weight 400
-        self.font_variants = {}  # Maps font names to every FontVariant in the family
+        self.font_variants = {}  # Maps font names to every usable FontVariant in the family
+        self.rejected_fonts = {} # Maps font names to why their files cannot be used
         self.font_cache = {}     # Cache for loaded fonts
         
         # Load all font files
@@ -170,17 +190,26 @@ class FontMatcher:
         logger.info(f"Matched {len(self.font_mappings)} out of {len(font_names)} fonts")
     
     def _add_font(self, font_name, font_files):
-        """Register every file of a family, with the weights each one can render."""
+        """Register every usable file of a family, with the weights each one can render."""
         metadata = {}
         for directory in {os.path.dirname(f) for f in font_files}:
             metadata.update(read_metadata_styles(directory))
         
         variants = []
         for path in sorted(font_files):
+            missing = missing_characters(path)
+            if missing:
+                logger.warning(f"Not using {path} for font {font_name}: it cannot draw {missing}")
+                continue
             weight, italic = metadata.get(os.path.basename(path)) or style_from_filename(path)
             axis = read_weight_axis(path)
             min_weight, max_weight = axis or (weight, weight)
             variants.append(FontVariant(path, italic, min_weight, max_weight, axis is not None))
+        
+        if not variants:
+            directory = os.path.basename(os.path.dirname(font_files[0]))
+            self.rejected_fonts[font_name] = f"no file in {directory} has all letters and digits"
+            return
         
         self.font_variants[font_name] = variants
         self.font_mappings[font_name] = select_variant(variants, 400)[0].path
@@ -246,7 +275,7 @@ class FontMatcher:
         return font
     
     def get_unmatched_fonts(self):
-        """Get a list of fonts from the font list that don't have matching files."""
+        """Get a list of fonts from the font list that don't have usable matching files."""
         with open(self.font_list_file, 'r', encoding='utf-8') as f:
             all_fonts = [line.strip() for line in f if line.strip()]
         

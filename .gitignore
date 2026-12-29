@@ -27,6 +27,7 @@ debug/
 test-data/
 *.h5
 fonts/
+google-fonts/
 backgrounds/
 debug_output/
 data/

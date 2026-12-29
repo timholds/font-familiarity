@@ -1,6 +1,7 @@
 import os
 import gc
 import random
+import sys
 import logging
 import argparse
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Dict, Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from match_fonts import FontMatcher
+from match_fonts import FontMatcher, missing_characters
 import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import requests
@@ -484,6 +485,9 @@ class TextRenderer:
 
     def render_text_image(self, text, config):
         """Render text as an image with the specified configuration."""
+        # Lines are wrapped below. A newline in the text cannot be measured: Pillow 13 raises on it.
+        text = " ".join(text.split())
+        
         # Create background
         image = self._create_background(config.image_width, config.image_height, config.bg_color)
         draw = ImageDraw.Draw(image)
@@ -558,6 +562,7 @@ class FontDatasetGenerator:
                  num_samples_per_font=10,
                  image_size=(512, 512),
                  backgrounds_dir=None,
+                 fonts_dir="fonts",
                  background_probability=0.5,
                  color_probability=0.25,
                  transform_probability=0.25):
@@ -568,6 +573,7 @@ class FontDatasetGenerator:
         self.num_samples_per_font = num_samples_per_font
         self.image_size = image_size
         self.backgrounds_dir = backgrounds_dir
+        self.fonts_dir = fonts_dir
         self.background_probability = background_probability
         self.color_probability = color_probability
         self.transform_probability = transform_probability
@@ -577,7 +583,7 @@ class FontDatasetGenerator:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         
         # Set up components
-        font_matcher = FontMatcher(self.fonts_file, "fonts")
+        font_matcher = FontMatcher(self.fonts_file, self.fonts_dir)
         self.font_manager = FontManager(font_matcher=font_matcher)
         self.text_renderer = TextRenderer(
             self.font_manager,
@@ -589,7 +595,34 @@ class FontDatasetGenerator:
         # Load fonts and text
         self.fonts = self._load_fonts()
         self.text = self._load_text()
+        self._check_fonts(font_matcher)
+    
+    def _check_fonts(self, font_matcher):
+        """
+        Stop before rendering anything if a listed font cannot draw letters and digits.
         
+        Such a font would otherwise become a class of blank images, or an empty class.
+        Symbols that are only in some fonts (arrows, Greek, emoji) are reported, not refused.
+        """
+        unusable = font_matcher.get_unmatched_fonts()
+        if unusable:
+            reasons = "\n".join(
+                f"  {name}: {font_matcher.rejected_fonts.get(name, 'no matching font folder')}"
+                for name in unusable
+            )
+            raise ValueError(
+                f"{len(unusable)} of {len(self.fonts)} fonts in {self.fonts_file} cannot be rendered:\n"
+                f"{reasons}\nAdd the font files (see download_google_fonts.py) or remove the names."
+            )
+        
+        symbols = "".join(sorted(set("".join(self.text.split()))))
+        missing = {name: missing_characters(font_matcher.get_font_file(name), symbols) for name in self.fonts}
+        affected = [name for name in self.fonts if missing[name]]
+        if affected:
+            logger.warning(
+                f"{len(affected)} of {len(self.fonts)} fonts cannot draw every symbol in {self.text_file} "
+                f"and will show boxes or gaps for: {''.join(sorted(set(''.join(missing.values()))))}"
+            )
     
     def _load_fonts(self):
         """Load font names from the fonts file."""
@@ -677,6 +710,7 @@ class FontDatasetGenerator:
         
         num_workers = max(1, multiprocessing.cpu_count())
         batch_size = 256 
+        failures = {}  # Maps font names to the number of images that could not be rendered
         
         # Process one font at a time
         for font_idx, font in enumerate(self.fonts):
@@ -702,9 +736,12 @@ class FontDatasetGenerator:
                     # Process all futures in this batch
                     for future in as_completed(futures):
                         try:
-                            future.result()
+                            succeeded = future.result()
                         except Exception as e:
                             logger.error(f"Font processing failed: {e}")
+                            succeeded = False
+                        if not succeeded:
+                            failures[font] = failures.get(font, 0) + 1
                 
                 # Clean up between batches
                 gc.collect()
@@ -713,6 +750,12 @@ class FontDatasetGenerator:
                 logger.info(f"  Completed batch for font {font} ({batch_end}/{self.num_samples_per_font})")
         
         self._create_dataset_description()
+        
+        if failures:
+            raise RuntimeError(
+                f"{sum(failures.values())} of {len(self.fonts) * self.num_samples_per_font} images "
+                f"could not be rendered, in {len(failures)} fonts: {failures}"
+            )
     
     def _create_dataset_description(self):
         """Create a description file for the dataset."""
@@ -723,6 +766,8 @@ class FontDatasetGenerator:
             f.write(f"Samples per font: {self.num_samples_per_font}\n")
             f.write(f"Image size: {self.image_size[0]}x{self.image_size[1]}\n")
             f.write(f"Text source: {self.text_file}\n")
+            f.write(f"Font list: {self.fonts_file}\n")
+            f.write(f"Font files: {self.fonts_dir}\n")
             f.write(f"Font weights: {self.augmenter.valid_weights}, "
                     f"or {self.augmenter.weight_primary_modes} with probability {self.augmenter.weight_primary_prob}\n")
             f.write(f"Letter spacing range (em): {self.augmenter.letter_spacing_range}\n")
@@ -736,6 +781,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate a dataset of font images")
     parser.add_argument('--text_file', default='lorem_ipsum.txt', help='Path to text file for content')
     parser.add_argument('--font_file', default='fonts.txt', help='Path to font names file')
+    parser.add_argument('--fonts_dir', default='fonts', help='Directory with the font files')
     parser.add_argument('--output_dir', default='font-images', help='Directory to save generated images')
     parser.add_argument('--samples_per_class', type=int, default=10, help='Number of samples per font')
     parser.add_argument('--image_resolution', type=int, default=512, help='Image width and height')
@@ -755,6 +801,7 @@ def main():
         num_samples_per_font=args.samples_per_class,
         image_size=(args.image_resolution, args.image_resolution//2),
         backgrounds_dir=args.backgrounds_dir,
+        fonts_dir=args.fonts_dir,
         background_probability=args.background_probability,
         color_probability=args.color_probability,
         transform_probability=args.transform_probability
@@ -766,6 +813,7 @@ def main():
         logger.info("Process interrupted by user")
     except Exception as e:
         logger.error(f"Critical error: {e}", exc_info=True)
+        sys.exit(1)  # So that run_pipeline.py stops here
 
 
 if __name__ == "__main__":
