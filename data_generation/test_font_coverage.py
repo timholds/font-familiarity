@@ -14,6 +14,7 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from create_font_pil_images import FontDatasetGenerator
+from download_google_fonts import select_folders
 from match_fonts import REQUIRED_CHARACTERS, FontMatcher, missing_characters
 
 
@@ -104,3 +105,17 @@ def test_failed_images_are_raised_at_the_end(workspace, monkeypatch):
     monkeypatch.setattr(Path, "mkdir", lambda *args, **kwargs: None)
     with pytest.raises(RuntimeError, match=r"1 of 1 images could not be rendered.*Good"):
         generator.generate_dataset()
+
+
+def test_select_folders_needs_an_exact_family_name():
+    folders = ["ofl", "ofl/karla", "ofl/karlatamilupright", "ofl/muli/static", "apache/robotoslab"]
+    found, missing = select_folders(folders, ["Karla", "Roboto Slab", "Muli"])
+    assert found == {"Karla": "ofl/karla", "Roboto Slab": "apache/robotoslab"}
+    assert missing == ["Muli"]
+
+
+def test_fonts_dir_is_used_and_recorded(workspace):
+    (workspace / "fonts").rename(workspace / "google-fonts")
+    (workspace / "list.txt").write_text("Good")
+    FontDatasetGenerator("list.txt", "text.txt", "images", 1, (384, 192), fonts_dir="google-fonts").generate_dataset()
+    assert "Font files: google-fonts" in (workspace / "images/dataset_info.txt").read_text()

@@ -80,15 +80,15 @@ These accuracies are on synthetic held-out images from the same renderer, so the
 
 ## Starting command for the next dataset
 
-Reconstructed from the code, not a recovered command. Run from the repo root at commit `2a0600f` with `fonts/` and `backgrounds/` in place:
+Reconstructed from the code, not a recovered command. Changed on 2026-12-29 to use current google/fonts files and new output folders, so that it does not write into the existing dataset. Run from the repo root on `main`, with `google-fonts/` and `backgrounds/` in place:
 
 ```bash
-python run_pipeline.py --font_file available_fonts.txt --samples_per_class 4000 --image_resolution 384 --background_probability 0.2 --color_probability 0.2 --font_images_dir data/font-images-384-spc4000-rect --dataset_dir data/dataset-384-spc4000-rect
+python run_pipeline.py --font_file data_generation/dataset_fonts.txt --fonts_dir google-fonts --samples_per_class 4000 --image_resolution 384 --background_probability 0.2 --color_probability 0.2 --font_images_dir data/font-images-384-spc4000-rect-gf2026 --dataset_dir data/dataset-384-spc4000-rect-gf2026
 ```
 
 The training arguments are in `training-run-tet9vnyn/metadata.json`.
 
-Fonts and backgrounds come from the keras-ocr v0.8.4 release; URLs and checksums are in `data_generation/data_generation_utils.py`. Only the image rendering step was test-run, with two stand-in system fonts and no backgrounds. CRAFT and training were not run.
+For the next dataset, fonts come from google/fonts at a fixed commit: run `python data_generation/download_google_fonts.py` first. The fonts behind the existing data are believed to be mostly the keras-ocr v0.8.4 release. Backgrounds come from that release; URLs and checksums are in `data_generation/data_generation_utils.py`. Only the image rendering step was test-run, with two stand-in system fonts and no backgrounds. CRAFT and training were not run.
 
 ## Reference images
 

@@ -562,6 +562,7 @@ class FontDatasetGenerator:
                  num_samples_per_font=10,
                  image_size=(512, 512),
                  backgrounds_dir=None,
+                 fonts_dir="fonts",
                  background_probability=0.5,
                  color_probability=0.25,
                  transform_probability=0.25):
@@ -572,6 +573,7 @@ class FontDatasetGenerator:
         self.num_samples_per_font = num_samples_per_font
         self.image_size = image_size
         self.backgrounds_dir = backgrounds_dir
+        self.fonts_dir = fonts_dir
         self.background_probability = background_probability
         self.color_probability = color_probability
         self.transform_probability = transform_probability
@@ -581,7 +583,7 @@ class FontDatasetGenerator:
         self.output_dir.mkdir(parents=True, exist_ok=True)
         
         # Set up components
-        font_matcher = FontMatcher(self.fonts_file, "fonts")
+        font_matcher = FontMatcher(self.fonts_file, self.fonts_dir)
         self.font_manager = FontManager(font_matcher=font_matcher)
         self.text_renderer = TextRenderer(
             self.font_manager,
@@ -610,7 +612,7 @@ class FontDatasetGenerator:
             )
             raise ValueError(
                 f"{len(unusable)} of {len(self.fonts)} fonts in {self.fonts_file} cannot be rendered:\n"
-                f"{reasons}\nAdd the font files (see download_missing_fonts.py) or remove the names."
+                f"{reasons}\nAdd the font files (see download_google_fonts.py) or remove the names."
             )
         
         symbols = "".join(sorted(set("".join(self.text.split()))))
@@ -764,6 +766,8 @@ class FontDatasetGenerator:
             f.write(f"Samples per font: {self.num_samples_per_font}\n")
             f.write(f"Image size: {self.image_size[0]}x{self.image_size[1]}\n")
             f.write(f"Text source: {self.text_file}\n")
+            f.write(f"Font list: {self.fonts_file}\n")
+            f.write(f"Font files: {self.fonts_dir}\n")
             f.write(f"Font weights: {self.augmenter.valid_weights}, "
                     f"or {self.augmenter.weight_primary_modes} with probability {self.augmenter.weight_primary_prob}\n")
             f.write(f"Letter spacing range (em): {self.augmenter.letter_spacing_range}\n")
@@ -777,6 +781,7 @@ def main():
     parser = argparse.ArgumentParser(description="Generate a dataset of font images")
     parser.add_argument('--text_file', default='lorem_ipsum.txt', help='Path to text file for content')
     parser.add_argument('--font_file', default='fonts.txt', help='Path to font names file')
+    parser.add_argument('--fonts_dir', default='fonts', help='Directory with the font files')
     parser.add_argument('--output_dir', default='font-images', help='Directory to save generated images')
     parser.add_argument('--samples_per_class', type=int, default=10, help='Number of samples per font')
     parser.add_argument('--image_resolution', type=int, default=512, help='Image width and height')
@@ -796,6 +801,7 @@ def main():
         num_samples_per_font=args.samples_per_class,
         image_size=(args.image_resolution, args.image_resolution//2),
         backgrounds_dir=args.backgrounds_dir,
+        fonts_dir=args.fonts_dir,
         background_probability=args.background_probability,
         color_probability=args.color_probability,
         transform_probability=args.transform_probability

@@ -33,7 +33,7 @@ Amatic SC
 Amethysta
 Amiri
 Anaheim
-Andada
+Andada Pro
 Andika
 Annie Use Your Telescope
 Anonymous Pro
@@ -131,7 +131,6 @@ Cinzel
 Cinzel Decorative
 Clicker Script
 Coda
-Coda Caption
 Codystar
 Combo
 Comfortaa
@@ -221,7 +220,7 @@ Forum
 Francois One
 Freckle Face
 Fredericka the Great
-Fredoka One
+Fredoka
 Fresca
 Frijole
 Fruktur
@@ -232,8 +231,8 @@ Gabriela
 Gafata
 Galdeano
 Galindo
-Gentium Basic
-Gentium Book Basic
+Gentium Plus
+Gentium Book Plus
 Geo
 Geostar
 Geostar Fill
@@ -382,7 +381,6 @@ Medula One
 Megrim
 Meie Script
 Merienda
-Merienda One
 Merriweather
 Merriweather Sans
 Metal Mania
@@ -411,7 +409,7 @@ Mouse Memoirs
 Mr Dafoe
 Mr De Haviland
 Mrs Sheppards
-Muli
+Mulish
 Mystery Quest
 NTR
 Neucha
@@ -443,7 +441,6 @@ Oldenburg
 Oleo Script
 Oleo Script Swash Caps
 Open Sans
-Open Sans Condensed
 Oranienbaum
 Orbitron
 Oregano
@@ -566,7 +563,7 @@ Sarina
 Sarpanch
 Satisfy
 Scada
-Scheherazade
+Scheherazade New
 Schoolbell
 Seaweed Script
 Sevillana
@@ -600,8 +597,8 @@ Sofia
 Sonsie One
 Sorts Mill Goudy
 Source Code Pro
-Source Sans Pro
-Source Serif Pro
+Source Sans 3
+Source Serif 4
 Special Elite
 Spicy Rice
 Spinnaker
