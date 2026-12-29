@@ -1,7 +1,10 @@
 import os
+import re
 import glob
 import logging
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Dict, List, Optional, Tuple
 from PIL import ImageFont
 
 # Configure logging
@@ -10,6 +13,89 @@ logging.basicConfig(
     format='%(asctime)s - %(levelname)s - %(message)s'
 )
 logger = logging.getLogger(__name__)
+
+# Weight names used in Google Fonts file names (Family-SemiBoldItalic.ttf). Only a
+# fallback for directories without a METADATA.pb. OS/2 usWeightClass is not used
+# because it is wrong in shipped files (Chivo-Bold says 400, Roboto-Thin says 250).
+FILENAME_WEIGHTS = {
+    'thin': 100, 'hairline': 100, 'extralight': 200, 'ultralight': 200, 'light': 300,
+    'regular': 400, 'medium': 500, 'semibold': 600, 'demibold': 600, 'bold': 700,
+    'extrabold': 800, 'ultrabold': 800, 'black': 900, 'heavy': 900,
+}
+
+
+@dataclass(frozen=True)
+class FontVariant:
+    """One font file and the weights it can render."""
+    path: str
+    italic: bool
+    min_weight: float
+    max_weight: float
+    is_variable: bool
+
+
+def read_metadata_styles(directory) -> Dict[str, Tuple[int, bool]]:
+    """Read {file name: (weight, is_italic)} from a Google Fonts METADATA.pb, if there is one."""
+    metadata_path = Path(directory) / "METADATA.pb"
+    if not metadata_path.exists():
+        return {}
+    styles = {}
+    text = metadata_path.read_text(encoding='utf-8')
+    for block in re.findall(r'^fonts\s*\{(.*?)^\}', text, re.DOTALL | re.MULTILINE):
+        fields = dict(re.findall(r'^\s*(filename|style|weight):\s*"?([^"\n]+?)"?\s*$', block, re.MULTILINE))
+        if 'filename' in fields and 'weight' in fields:
+            styles[fields['filename']] = (int(fields['weight']), fields.get('style') == 'italic')
+    return styles
+
+
+def style_from_filename(path) -> Tuple[int, bool]:
+    """Guess (weight, is_italic) from a file name such as Family-SemiBoldItalic.ttf."""
+    stem = re.sub(r'\[.*\]', '', Path(path).stem).lower()
+    style = stem.rsplit('-', 1)[1] if '-' in stem else ''
+    italic = 'italic' in style or 'oblique' in style
+    style = style.replace('italic', '').replace('oblique', '')
+    return FILENAME_WEIGHTS.get(style, 400), italic
+
+
+def read_weight_axis(path) -> Optional[Tuple[float, float]]:
+    """Return the (min, max) of a variable font's weight axis, or None if it has none."""
+    try:
+        axes = ImageFont.truetype(path, 16).get_variation_axes()
+    except OSError:  # Not a variable font
+        return None
+    for axis in axes:
+        if axis['name'] == b'Weight':
+            return axis['minimum'], axis['maximum']
+    return None
+
+
+def select_variant(variants: List[FontVariant], weight: int) -> Tuple[FontVariant, float]:
+    """
+    Pick the file and the real weight to render for a requested weight.
+
+    Upright files are always preferred over italics. The weight follows the CSS font
+    matching order that browsers use, so a Regular + Bold family renders Regular up to
+    500 and Bold from 600. Missing weights are never synthesized: a family with a
+    single weight always renders at that weight.
+    """
+    candidates = [v for v in variants if not v.italic] or variants
+
+    def rank(variant):
+        actual = min(max(weight, variant.min_weight), variant.max_weight)
+        if actual == weight:
+            tier = 0
+        elif 400 <= weight <= 500:
+            # Up to 500 first, then lighter, then heavier
+            tier = 1 if weight < actual <= 500 else 2 if actual < weight else 3
+        elif weight < 400:
+            tier = 1 if actual < weight else 2
+        else:
+            tier = 1 if actual > weight else 2
+        return tier, abs(actual - weight), not variant.is_variable, variant.path
+
+    best = min(candidates, key=rank)
+    return best, min(max(weight, best.min_weight), best.max_weight)
+
 
 class FontMatcher:
     """Match font names from a list to font files in a directory."""
@@ -24,7 +110,8 @@ class FontMatcher:
         """
         self.font_list_file = font_list_file
         self.fonts_dir = Path(fonts_dir)
-        self.font_mappings = {}  # Maps font names to primary font files
+        self.font_mappings = {}  # Maps font names to the font file used at weight 400
+        self.font_variants = {}  # Maps font names to every FontVariant in the family
         self.font_cache = {}     # Cache for loaded fonts
         
         # Load all font files
@@ -65,27 +152,15 @@ class FontMatcher:
             
             # Try exact directory name match
             if normalized_name in self.all_font_files:
-                # Found exact match - use the first font file in this directory
-                font_files = self.all_font_files[normalized_name]
-                # Prefer regular/normal fonts if available
-                regular_files = [f for f in font_files if 'regular' in f.lower()]
-                if regular_files:
-                    self.font_mappings[font_name] = regular_files[0]
-                else:
-                    # Just use the first font file
-                    self.font_mappings[font_name] = font_files[0]
+                self._add_font(font_name, self.all_font_files[normalized_name])
                 continue
             
             # Try to find a directory that contains this font name
             found = False
             for dir_name, font_files in self.all_font_files.items():
                 if normalized_name in dir_name.lower():
-                    # Found a partial match
-                    regular_files = [f for f in font_files if 'regular' in f.lower()]
-                    if regular_files:
-                        self.font_mappings[font_name] = regular_files[0]
-                    else:
-                        self.font_mappings[font_name] = font_files[0]
+                    logger.warning(f"No exact match for font: {font_name}, using directory {dir_name}")
+                    self._add_font(font_name, font_files)
                     found = True
                     break
             
@@ -93,6 +168,22 @@ class FontMatcher:
                 logger.warning(f"No match found for font: {font_name}, {normalized_name}")
         
         logger.info(f"Matched {len(self.font_mappings)} out of {len(font_names)} fonts")
+    
+    def _add_font(self, font_name, font_files):
+        """Register every file of a family, with the weights each one can render."""
+        metadata = {}
+        for directory in {os.path.dirname(f) for f in font_files}:
+            metadata.update(read_metadata_styles(directory))
+        
+        variants = []
+        for path in sorted(font_files):
+            weight, italic = metadata.get(os.path.basename(path)) or style_from_filename(path)
+            axis = read_weight_axis(path)
+            min_weight, max_weight = axis or (weight, weight)
+            variants.append(FontVariant(path, italic, min_weight, max_weight, axis is not None))
+        
+        self.font_variants[font_name] = variants
+        self.font_mappings[font_name] = select_variant(variants, 400)[0].path
     
     def get_available_fonts(self):
         """Get a list of available fonts that have matching files."""
@@ -116,13 +207,15 @@ class FontMatcher:
         else:
             raise ValueError(f"Font '{font_name}' not found in available fonts")
     
-    def load_font(self, font_name, font_size):
+    def load_font(self, font_name, font_size, font_weight=400):
         """
-        Load a font with the specified name and size.
+        Load a font with the specified name, size and weight.
         
         Args:
             font_name: Font name as it appears in the font list file
             font_size: Size of the font to load
+            font_weight: Requested weight (100-900). The closest weight the family
+                really has is used, see select_variant.
             
         Returns:
             PIL ImageFont object
@@ -130,20 +223,27 @@ class FontMatcher:
         Raises:
             ValueError: If the font is not found
         """
-        cache_key = f"{font_name}_{font_size}"
-
+        if font_name not in self.font_variants:
+            raise ValueError(f"Font '{font_name}' not found in available fonts")
+        variant, weight = select_variant(self.font_variants[font_name], font_weight)
+        
+        cache_key = (variant.path, font_size, weight)
         if cache_key in self.font_cache:
             return self.font_cache[cache_key]
-
-        # Get the font file path
-        font_path = self.get_font_file(font_name)
         
         try:
-            font = ImageFont.truetype(font_path, font_size)
-            self.font_cache[cache_key] = font
-            return font
+            font = ImageFont.truetype(variant.path, font_size)
+            if variant.is_variable:
+                # Axes other than weight (width, optical size, ...) stay at their default
+                font.set_variation_by_axes([
+                    weight if axis['name'] == b'Weight' else axis['default']
+                    for axis in font.get_variation_axes()
+                ])
         except Exception as e:
-            raise ValueError(f"Failed to load font '{font_name}' from {font_path}: {e}")
+            raise ValueError(f"Failed to load font '{font_name}' from {variant.path}: {e}")
+        
+        self.font_cache[cache_key] = font
+        return font
     
     def get_unmatched_fonts(self):
         """Get a list of fonts from the font list that don't have matching files."""
