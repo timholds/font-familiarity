@@ -1,0 +1,267 @@
+_wandb:
+    value:
+        cli_version: 0.19.9
+        m:
+            - "1": train/category_contrastive_loss
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": total_samples
+              "6":
+                - 3
+              "7": []
+            - "1": train/grad_norm
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/logit_mean
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/worst5_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/grad_to_param_ratio
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/logit_norm
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/mean_per_class_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/logit_std
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/grad_norm
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/confidence_gap
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/contrastive_to_class_ratio
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/loss
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/param_norm
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/learning_rate
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/top5_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/top1_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/total_loss
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/macro_f1
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/loss
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/pred_entropy
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/median_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/top3_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/prediction_churn
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/logit_range
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/ece
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/avg_confidence
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/best5_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/font_class_loss
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": train/top1_acc
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/epoch
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+            - "1": test/dead_logits_pct
+              "5": 2
+              "6":
+                - 1
+                - 3
+              "7": []
+        python_version: 3.10.12
+        t:
+            "1":
+                - 1
+                - 41
+                - 49
+                - 55
+                - 80
+            "2":
+                - 1
+                - 41
+                - 49
+                - 55
+                - 80
+            "3":
+                - 1
+                - 7
+                - 13
+                - 16
+                - 23
+                - 55
+                - 62
+            "4": 3.10.12
+            "5": 0.19.9
+            "8":
+                - 2
+                - 5
+            "12": 0.19.9
+            "13": linux-x86_64
+architecture:
+    value: CNN
+auxiliary_weight:
+    value: null
+batch_size:
+    value: 32
+char_model:
+    value: true
+contrastive_weight:
+    value: 0.3
+data_dir:
+    value: data/dataset-384-spc4000-rect/
+embedding_dim:
+    value: 512
+epochs:
+    value: 20
+initial_channels:
+    value: 16
+learning_rate:
+    value: 1e-05
+max_chars:
+    value: 50
+max_datapts:
+    value: null
+n_attn_heads:
+    value: 8
+optimizer:
+    value: AdamW
+pad_x:
+    value: 0
+pad_y:
+    value: 0
+patch_size:
+    value: 64
+pretrained_model:
+    value: null
+resolution:
+    value: 384
+use_precomputed_craft:
+    value: true
+warmup_epochs:
+    value: 4
+weight_decay:
+    value: 0.02

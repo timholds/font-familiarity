@@ -1,0 +1,337 @@
+Using device: cuda
+Loading data...
+Loading H5 dataset from data/dataset-384-spc4000-rect/train.h5
+INFO:font_utils:Loaded 699 font name mappings
+INFO:font_utils:Loaded 999 category mappings
+Initialized CharacterFontDataset with 2516400 samples, 699 fonts
+Opened precomputed CRAFT boxes from HDF5 file: data/dataset-384-spc4000-rect/train_craft_boxes.h5
+Loading H5 dataset from data/dataset-384-spc4000-rect/test.h5
+Initialized CharacterFontDataset with 279600 samples, 699 fonts
+Opened precomputed CRAFT boxes from HDF5 file: data/dataset-384-spc4000-rect/test_craft_boxes.h5
+
+Filtering statistics:
+Train set: 2452742/2516400 valid samples (97.47%)
+Test set: 272503/279600 valid samples (97.46%)
+
+Dataset Information:
+Number of classes: 699
+Training samples: 2452742
+Test samples: 272503
+Label mapping size: 699
+
+Step 2: Validating label mapping...
+Label mapping contains 699 classes
+First 5 classes: [('abeezee', 0), ('abel', 1), ('abril_fatface', 2), ('aclonica', 3), ('acme', 4)]
+Last 5 classes: [('yanone_kaffeesatz', 694), ('yellowtail', 695), ('yeseva_one', 696), ('yesteryear', 697), ('zeyada', 698)]
+num training batches 76649
+num training datapoints 2452742
+num test batches 8516
+num tes datapoints 272503
+
+Step 3: Initializing model...
+Creating model with num_classes=699
+Initializing CRAFT model...
+Total params 3277867
+Trainable params 3277867
++-----------------------------------------------------------+------------+
+|                          Modules                          | Parameters |
++-----------------------------------------------------------+------------+
+|       font_classifier.char_encoder.features.0.weight      |    144     |
+|        font_classifier.char_encoder.features.0.bias       |     16     |
+|       font_classifier.char_encoder.features.2.weight      |    2304    |
+|        font_classifier.char_encoder.features.2.bias       |     16     |
+|       font_classifier.char_encoder.features.5.weight      |    4608    |
+|        font_classifier.char_encoder.features.5.bias       |     32     |
+|       font_classifier.char_encoder.features.7.weight      |    9216    |
+|        font_classifier.char_encoder.features.7.bias       |     32     |
+|      font_classifier.char_encoder.features.10.weight      |   18432    |
+|       font_classifier.char_encoder.features.10.bias       |     64     |
+|      font_classifier.char_encoder.features.12.weight      |   36864    |
+|       font_classifier.char_encoder.features.12.bias       |     64     |
+|      font_classifier.char_encoder.features.15.weight      |   73728    |
+|       font_classifier.char_encoder.features.15.bias       |    128     |
+|      font_classifier.char_encoder.features.17.weight      |   147456   |
+|       font_classifier.char_encoder.features.17.bias       |    128     |
+|   font_classifier.char_encoder.embedding_layer.0.weight   |  1048576   |
+|    font_classifier.char_encoder.embedding_layer.0.bias    |    512     |
+|   font_classifier.char_encoder.embedding_layer.2.weight   |   262144   |
+|    font_classifier.char_encoder.embedding_layer.2.bias    |    512     |
+|  font_classifier.aggregator.multihead_attn.in_proj_weight |   786432   |
+|   font_classifier.aggregator.multihead_attn.in_proj_bias  |    1536    |
+| font_classifier.aggregator.multihead_attn.out_proj.weight |   262144   |
+|  font_classifier.aggregator.multihead_attn.out_proj.bias  |    512     |
+|           font_classifier.aggregator.norm.weight          |    512     |
+|            font_classifier.aggregator.norm.bias           |    512     |
+|        font_classifier.aggregator.projection.weight       |   262144   |
+|         font_classifier.aggregator.projection.bias        |    512     |
+|           font_classifier.font_classifier.weight          |   357888   |
+|            font_classifier.font_classifier.bias           |    699     |
++-----------------------------------------------------------+------------+
+Total Trainable Params: 3277867
+Starting training...
+Checkpoints and best model will be saved to: data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15
+
+Epoch: 1/20
+Epoch 1: 100%|████████████| 76649/76649 [11:21:11<00:00,  1.88it/s, loss=7.527, avg_loss=7.518, acc=0.00%, lr=0.000001]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [269, 442, 51, 189, 675]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 3.164557933807373
+Evaluating:   0%|                                                                             | 0/8516 [00:00<?, ?it/s]ml-env/lib/python3.10/site-packages/torch/nn/modules/activation.py:1144: UserWarning: Converting mask without torch.bool dtype to bool; this will negatively affect performance. Prefer to use a boolean mask directly. (Triggered internally at ../aten/src/ATen/native/transformers/attention.cpp:150.)
+  return torch._native_multi_head_attention(
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [18:50<00:00,  7.53it/s]
+
+Epoch Summary:
+Train Loss: 5.583 | Train Acc: 13.24%
+Test Loss:  3.059 | Test Acc:  39.98%
+Test Top-5 Acc: 71.96%
+Learning Rate: 0.000003
+Test Top-5 Acc: 71.96%
+Learning Rate: 0.000003
+Saved checkpoint for epoch 1 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_1.pt
+New best model! (Test Acc: 39.98%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 2/20
+Epoch 2: 100%|███████████| 76649/76649 [11:04:44<00:00,  1.92it/s, loss=3.920, avg_loss=3.842, acc=39.49%, lr=0.000003]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [381, 470, 470, 401, 331]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 2.1565563678741455
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [19:28<00:00,  7.29it/s]
+
+Epoch Summary:
+Train Loss: 2.556 | Train Acc: 61.67%
+Test Loss:  0.942 | Test Acc:  79.41%
+Test Top-5 Acc: 93.93%
+Learning Rate: 0.000005
+Test Top-5 Acc: 93.93%
+Learning Rate: 0.000005
+Saved checkpoint for epoch 2 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_2.pt
+New best model! (Test Acc: 79.41%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 3/20
+Epoch 3: 100%|███████████| 76649/76649 [10:59:37<00:00,  1.94it/s, loss=1.783, avg_loss=1.673, acc=78.69%, lr=0.000006]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [446, 399, 44, 253, 510]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 2.3635873794555664
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [18:38<00:00,  7.62it/s]
+
+Epoch Summary:
+Train Loss: 1.351 | Train Acc: 84.19%
+Test Loss:  0.431 | Test Acc:  88.87%
+Test Top-5 Acc: 97.11%
+Learning Rate: 0.000008
+Test Top-5 Acc: 97.11%
+Learning Rate: 0.000008
+Saved checkpoint for epoch 3 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_3.pt
+New best model! (Test Acc: 88.87%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 4/20
+Epoch 4: 100%|███████████| 76649/76649 [11:01:06<00:00,  1.93it/s, loss=0.752, avg_loss=1.011, acc=89.77%, lr=0.000008]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3, 4]
+  Targets (font labels) shape: torch.Size([32]), sample values: [534, 372, 427, 532, 429]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 2.2735214233398438
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [19:52<00:00,  7.14it/s]
+
+Epoch Summary:
+Train Loss: 0.998 | Train Acc: 91.39%
+Test Loss:  0.246 | Test Acc:  93.19%
+Test Top-5 Acc: 98.25%
+Learning Rate: 0.000010
+Test Top-5 Acc: 98.25%
+Learning Rate: 0.000010
+Saved checkpoint for epoch 4 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_4.pt
+New best model! (Test Acc: 93.19%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 5/20
+Epoch 5: 100%|███████████| 76649/76649 [10:59:28<00:00,  1.94it/s, loss=1.157, avg_loss=0.980, acc=90.62%, lr=0.000010]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [357, 41, 174, 640, 421]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 2.183519124984741
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [18:22<00:00,  7.72it/s]
+
+Epoch Summary:
+Train Loss: 0.849 | Train Acc: 93.99%
+Test Loss:  0.180 | Test Acc:  94.98%
+Test Top-5 Acc: 98.65%
+Learning Rate: 0.000010
+Test Top-5 Acc: 98.65%
+Learning Rate: 0.000010
+Saved checkpoint for epoch 5 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_5.pt
+New best model! (Test Acc: 94.98%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 6/20
+Epoch 6: 100%|███████████| 76649/76649 [11:41:51<00:00,  1.82it/s, loss=0.800, avg_loss=0.810, acc=94.32%, lr=0.000010]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3, 4]
+  Targets (font labels) shape: torch.Size([32]), sample values: [351, 469, 694, 586, 119]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 2.0810718536376953
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [20:57<00:00,  6.77it/s]
+
+Epoch Summary:
+Train Loss: 0.749 | Train Acc: 95.15%
+Test Loss:  0.151 | Test Acc:  95.73%
+Test Top-5 Acc: 98.83%
+Learning Rate: 0.000010
+Test Top-5 Acc: 98.83%
+Learning Rate: 0.000010
+Saved checkpoint for epoch 6 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_6.pt
+New best model! (Test Acc: 95.73%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 7/20
+Epoch 7: 100%|███████████| 76649/76649 [11:00:39<00:00,  1.93it/s, loss=0.948, avg_loss=0.769, acc=95.17%, lr=0.000010]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [52, 250, 282, 19, 417]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.7130153179168701
+Evaluating: 100%|██████████████████████████████████████████████████████████████████| 8516/8516 [19:06<00:00,  7.43it/s]
+
+Epoch Summary:
+Train Loss: 0.669 | Train Acc: 95.89%
+Test Loss:  0.132 | Test Acc:  96.27%
+Test Top-5 Acc: 98.91%
+Learning Rate: 0.000009
+Test Top-5 Acc: 98.91%
+Learning Rate: 0.000009
+Saved checkpoint for epoch 7 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_7.pt
+New best model! (Test Acc: 96.27%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 8/20
+Epoch 8: 100%|███████████| 76649/76649 [11:52:50<00:00,  1.79it/s, loss=0.498, avg_loss=0.632, acc=97.73%, lr=0.000009]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [348, 200, 178, 378, 104]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.592563271522522
+Evaluating: 100%|█████████████████████████████████████████████████████████████████████████| 8516/8516 [21:28<00:00,  6.61it/s]
+
+Epoch Summary:
+Train Loss: 0.614 | Train Acc: 96.48%
+Test Loss:  0.120 | Test Acc:  96.71%
+Test Top-5 Acc: 98.98%
+Learning Rate: 0.000009
+Test Top-5 Acc: 98.98%
+Learning Rate: 0.000009
+Saved checkpoint for epoch 8 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_8.pt
+New best model! (Test Acc: 96.71%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 9/20
+Epoch 9: 100%|██████████████████| 76649/76649 [11:55:58<00:00,  1.78it/s, loss=0.635, avg_loss=0.610, acc=96.02%, lr=0.000009]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3, 4]
+  Targets (font labels) shape: torch.Size([32]), sample values: [132, 608, 494, 559, 647]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.4963890314102173
+Evaluating: 100%|█████████████████████████████████████████████████████████████████████████| 8516/8516 [18:35<00:00,  7.64it/s]
+
+Epoch Summary:
+Train Loss: 0.584 | Train Acc: 96.92%
+Test Loss:  0.109 | Test Acc:  97.02%
+Test Top-5 Acc: 99.07%
+Learning Rate: 0.000008
+Test Top-5 Acc: 99.07%
+Learning Rate: 0.000008
+Saved checkpoint for epoch 9 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_9.pt
+New best model! (Test Acc: 97.02%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 10/20
+Epoch 10: 100%|█████████████████| 76649/76649 [12:20:17<00:00,  1.73it/s, loss=0.551, avg_loss=0.583, acc=95.74%, lr=0.000008]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [258, 634, 598, 271, 381]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.558408498764038
+Evaluating: 100%|█████████████████████████████████████████████████████████████████████████| 8516/8516 [19:58<00:00,  7.11it/s]
+
+Epoch Summary:
+Train Loss: 0.564 | Train Acc: 97.23%
+Test Loss:  0.100 | Test Acc:  97.25%
+Test Top-5 Acc: 99.11%
+Learning Rate: 0.000007
+Test Top-5 Acc: 99.11%
+Learning Rate: 0.000007
+Saved checkpoint for epoch 10 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_10.pt
+New best model! (Test Acc: 97.25%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 11/20
+Epoch 11: 100%|█████████████████| 76649/76649 [11:02:26<00:00,  1.93it/s, loss=0.593, avg_loss=0.510, acc=98.30%, lr=0.000007]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3]
+  Targets (font labels) shape: torch.Size([32]), sample values: [213, 319, 420, 471, 184]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.4935243129730225
+Evaluating: 100%|█████████████████████████████████████████████████████████████████████████| 8516/8516 [18:36<00:00,  7.63it/s]
+
+Epoch Summary:
+Train Loss: 0.550 | Train Acc: 97.48%
+Test Loss:  0.095 | Test Acc:  97.43%
+Test Top-5 Acc: 99.16%
+Learning Rate: 0.000006
+Test Top-5 Acc: 99.16%
+Learning Rate: 0.000006
+Saved checkpoint for epoch 11 at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/checkpoint_epoch_11.pt
+New best model! (Test Acc: 97.43%)
+Found classifier at font_classifier.font_classifier.weight with shape torch.Size([699, 512])
+Saved best model at data/dataset-384-spc4000-rect/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15/fontCNN-BS32-ED512-IC16-PS64-NH8-PX0.05-PY0.15.pt
+
+Epoch: 12/20
+Epoch 12:  27%|████▎           | 20460/76649 [2:56:57<8:05:58,  1.93it/s, loss=0.674, avg_loss=0.562, acc=97.44%, lr=0.000006]
+
+DEBUG - Batch 0:
+  Categories shape: torch.Size([32]), unique values: [0, 1, 2, 3, 4]
+  Targets (font labels) shape: torch.Size([32]), sample values: [593, 447, 381, 203, 359]
+  Embeddings shape: torch.Size([32, 512])
+  Contrastive loss value: 1.7558720111846924
+Traceback (most recent call last):
+  File "ml/train.py", line 850, in <module>
+    main()
+  File "ml/train.py", line 710, in main
+    train_metrics, epoch_samples = train_epoch(
+  File "ml/train.py", line 107, in train_epoch
+    loss.backward()
+  File "ml-env/lib/python3.10/site-packages/torch/_tensor.py", line 487, in backward
+    torch.autograd.backward(
+  File "ml-env/lib/python3.10/site-packages/torch/autograd/__init__.py", line 200, in backward
+    Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+KeyboardInterrupt

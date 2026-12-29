@@ -1,0 +1,264 @@
+{
+ "render_v5_rect": {
+  "image_size": {
+   "value": [
+    384,
+    192
+   ],
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "font_size_px": {
+   "value": [
+    18,
+    60
+   ],
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "line_height": {
+   "value": [
+    0.8,
+    1.2
+   ],
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "text_characters": {
+   "value": 150,
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "text_file": {
+   "value": "lorem_ipsum_zipf.txt",
+   "label": "code",
+   "source": "run_pipeline.py default"
+  },
+  "background_probability": {
+   "value": 0.2,
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py and commit message"
+  },
+  "color_probability": {
+   "value": 0.2,
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py and commit message; run_pipeline.py default is 0.3"
+  },
+  "min_color_luminance_gap": {
+   "value": 125,
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "jpeg_quality": {
+   "value": 90,
+   "label": "code",
+   "source": "git 9a52993 data_generation/create_font_pil_images.py"
+  },
+  "fonts": {
+   "value": 699,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn output.log"
+  },
+  "samples_per_font": {
+   "value": 4000,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn output.log: 2516400+279600 over 699 fonts"
+  },
+  "test_size": {
+   "value": 0.1,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn output.log counts"
+  },
+  "font_weight": {
+   "value": {
+    "configured": "400/700 mostly, 100-900",
+    "rendered": "one file per font, regular preferred"
+   },
+   "label": "code",
+   "source": "tested: no effect on pixels"
+  },
+  "letter_spacing": {
+   "value": {
+    "configured": [
+     -0.1,
+     0.6
+    ],
+    "rendered": "natural"
+   },
+   "label": "code",
+   "source": "tested: no effect on pixels"
+  },
+  "transform_probability": {
+   "value": {
+    "configured": 0.15,
+    "rendered": "no transforms"
+   },
+   "label": "code",
+   "source": "tested: no effect on pixels"
+  },
+  "exact_render_command": {
+   "value": null,
+   "label": "unknown",
+   "source": "expected on the Alienware training box"
+  }
+ },
+ "craft_extraction": {
+  "text_threshold": {
+   "value": 0.8,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  },
+  "link_threshold": {
+   "value": 1.0,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  },
+  "low_text": {
+   "value": 0.4,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  },
+  "canvas_size": {
+   "value": 1280,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  },
+  "mag_ratio": {
+   "value": 1.5,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  },
+  "fixed_padding": {
+   "value": false,
+   "label": "code",
+   "source": "git 2a0600f ml/craft_preextract.py; extraction run not logged"
+  }
+ },
+ "training": {
+  "data_dir": {
+   "value": "data/dataset-384-spc4000-rect/",
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "batch_size": {
+   "value": 32,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "epochs_planned": {
+   "value": 20,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "epochs_completed": {
+   "value": 11,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "learning_rate": {
+   "value": 1e-05,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "weight_decay": {
+   "value": 0.02,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "optimizer": {
+   "value": "AdamW",
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "warmup_epochs": {
+   "value": 4,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "embedding_dim": {
+   "value": 512,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "initial_channels": {
+   "value": 16,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "patch_size": {
+   "value": 64,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "n_attn_heads": {
+   "value": 8,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "max_chars": {
+   "value": 50,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "contrastive_weight": {
+   "value": 0.3,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "pad_x": {
+   "value": 0,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "pad_y": {
+   "value": 0,
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "git_commit": {
+   "value": "2a0600f45a15e494c4949687ee5687b1f06a96bf",
+   "label": "recorded",
+   "source": "W&B run tet9vnyn"
+  },
+  "padding_jitter_std": {
+   "value": 0.05,
+   "label": "code",
+   "source": "git 2a0600f ml/dataset.py"
+  },
+  "contrastive_temperature": {
+   "value": 0.7,
+   "label": "code",
+   "source": "git 2a0600f ml/contrastive_loss.py"
+  },
+  "warmup_start_factor": {
+   "value": 0.1,
+   "label": "code",
+   "source": "git 2a0600f ml/train.py"
+  },
+  "cosine_eta_min": {
+   "value": 1e-06,
+   "label": "code",
+   "source": "git 2a0600f ml/train.py"
+  },
+  "grad_clip": {
+   "value": 1.0,
+   "label": "code",
+   "source": "git 2a0600f ml/train.py"
+  },
+  "seed": {
+   "value": 1,
+   "label": "code",
+   "source": "git 2a0600f ml/train.py"
+  },
+  "dropout": {
+   "value": 0,
+   "label": "code",
+   "source": "git 2a0600f ml/char_model.py"
+  },
+  "patch_augmentations": {
+   "value": "defined but never applied",
+   "label": "code",
+   "source": "git 2a0600f ml/dataset.py"
+  }
+ }
+}

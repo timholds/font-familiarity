@@ -1,0 +1,39 @@
+{
+  "python": "CPython 3.10.12",
+  "startedAt": "2025-08-18T07:28:33.386073Z",
+  "args": [
+    "--data_dir",
+    "data/dataset-384-spc4000-rect/",
+    "--epochs",
+    "20",
+    "--batch_size",
+    "32",
+    "--learning_rate",
+    ".00001",
+    "--weight_decay",
+    ".02",
+    "--embedding_dim",
+    "512",
+    "--resolution",
+    "384",
+    "--initial_channels",
+    "16",
+    "--char_model",
+    "--use_precomputed_craft",
+    "--patch_size",
+    "64",
+    "--n_attn_heads",
+    "8",
+    "--contrastive_weight",
+    ".3",
+    "--max_chars",
+    "50"
+  ],
+  "codePath": "ml/train.py",
+  "git": {
+    "remote": "https://github.com/timholds/font-familiarity.git",
+    "commit": "2a0600f45a15e494c4949687ee5687b1f06a96bf"
+  },
+  "gpu": "NVIDIA GeForce RTX 2080 with Max-Q Design",
+  "cudaVersion": "12.2"
+}
