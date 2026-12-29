@@ -17,6 +17,10 @@ I used Claude and this website to generate a bunch of text https://lipsumhub.com
 
 I used this repo https://github.com/honeysilvas/google-fonts to get a full list of fonts and asked Claude to put each font on it's own line. There are some two-word fonts that would have required some manual parsing, and Claude handled these easily. The fonts are each on their own line in `full_fonts_list.txt`
 
+`dataset_fonts.txt` is the list to use for new datasets made with `create_font_pil_images.py`. It is `available_fonts.txt` without 21 Khmer families, whose files in the keras-ocr font release have no Latin letters. Keep `available_fonts.txt` as it is: it matches the 699 classes of the existing models.  
+
+The keras-ocr release also lacks Karla and ten other listed fonts. `python data_generation/download_missing_fonts.py` adds them to `fonts/`. The PIL renderer stops before drawing anything if a listed font has no usable file.  
+
 Then I render the text in different fonts onto an html page using flask app. A selenium scraper goes through the pages and screenshots the text, saving the image to a directory that matches the name of the font. 
 
 

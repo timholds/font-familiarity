@@ -13,6 +13,7 @@ wandb
 prettytable
 matplotlib
 h5py
+fonttools
 git+https://github.com/timholds/CRAFT-text-detection.git#egg=craft
 
 

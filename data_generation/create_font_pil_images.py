@@ -1,6 +1,7 @@
 import os
 import gc
 import random
+import sys
 import logging
 import argparse
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 from dataclasses import dataclass
 from typing import List, Dict, Tuple
 from concurrent.futures import ProcessPoolExecutor, as_completed
-from match_fonts import FontMatcher
+from match_fonts import FontMatcher, missing_characters
 import cv2
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageEnhance
 import requests
@@ -484,6 +485,9 @@ class TextRenderer:
 
     def render_text_image(self, text, config):
         """Render text as an image with the specified configuration."""
+        # Lines are wrapped below. A newline in the text cannot be measured: Pillow 13 raises on it.
+        text = " ".join(text.split())
+        
         # Create background
         image = self._create_background(config.image_width, config.image_height, config.bg_color)
         draw = ImageDraw.Draw(image)
@@ -589,7 +593,34 @@ class FontDatasetGenerator:
         # Load fonts and text
         self.fonts = self._load_fonts()
         self.text = self._load_text()
+        self._check_fonts(font_matcher)
+    
+    def _check_fonts(self, font_matcher):
+        """
+        Stop before rendering anything if a listed font cannot draw letters and digits.
         
+        Such a font would otherwise become a class of blank images, or an empty class.
+        Symbols that are only in some fonts (arrows, Greek, emoji) are reported, not refused.
+        """
+        unusable = font_matcher.get_unmatched_fonts()
+        if unusable:
+            reasons = "\n".join(
+                f"  {name}: {font_matcher.rejected_fonts.get(name, 'no matching font folder')}"
+                for name in unusable
+            )
+            raise ValueError(
+                f"{len(unusable)} of {len(self.fonts)} fonts in {self.fonts_file} cannot be rendered:\n"
+                f"{reasons}\nAdd the font files (see download_missing_fonts.py) or remove the names."
+            )
+        
+        symbols = "".join(sorted(set("".join(self.text.split()))))
+        missing = {name: missing_characters(font_matcher.get_font_file(name), symbols) for name in self.fonts}
+        affected = [name for name in self.fonts if missing[name]]
+        if affected:
+            logger.warning(
+                f"{len(affected)} of {len(self.fonts)} fonts cannot draw every symbol in {self.text_file} "
+                f"and will show boxes or gaps for: {''.join(sorted(set(''.join(missing.values()))))}"
+            )
     
     def _load_fonts(self):
         """Load font names from the fonts file."""
@@ -677,6 +708,7 @@ class FontDatasetGenerator:
         
         num_workers = max(1, multiprocessing.cpu_count())
         batch_size = 256 
+        failures = {}  # Maps font names to the number of images that could not be rendered
         
         # Process one font at a time
         for font_idx, font in enumerate(self.fonts):
@@ -702,9 +734,12 @@ class FontDatasetGenerator:
                     # Process all futures in this batch
                     for future in as_completed(futures):
                         try:
-                            future.result()
+                            succeeded = future.result()
                         except Exception as e:
                             logger.error(f"Font processing failed: {e}")
+                            succeeded = False
+                        if not succeeded:
+                            failures[font] = failures.get(font, 0) + 1
                 
                 # Clean up between batches
                 gc.collect()
@@ -713,6 +748,12 @@ class FontDatasetGenerator:
                 logger.info(f"  Completed batch for font {font} ({batch_end}/{self.num_samples_per_font})")
         
         self._create_dataset_description()
+        
+        if failures:
+            raise RuntimeError(
+                f"{sum(failures.values())} of {len(self.fonts) * self.num_samples_per_font} images "
+                f"could not be rendered, in {len(failures)} fonts: {failures}"
+            )
     
     def _create_dataset_description(self):
         """Create a description file for the dataset."""
@@ -766,6 +807,7 @@ def main():
         logger.info("Process interrupted by user")
     except Exception as e:
         logger.error(f"Critical error: {e}", exc_info=True)
+        sys.exit(1)  # So that run_pipeline.py stops here
 
 
 if __name__ == "__main__":
