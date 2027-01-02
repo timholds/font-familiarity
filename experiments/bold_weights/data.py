@@ -33,9 +33,10 @@ def sampling(arm, label, weight, part):
             rest = [w for w in ws if w not in (base, 700)]
             share = {base: 0.4, **({700: 0.3} if 700 in ws and base != 700 else {})}
             share.update({w: 0.3 / len(rest) for w in rest})
+        total = sum(share.values())
         for w, a in share.items():
             for q, b in layout.items():
                 m = mine & (weight == w) & (part == q)
                 if b and m.any():
-                    p[m] = a * b / m.sum()
+                    p[m] = a / total * b / m.sum()
     return p / p.sum()
